@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚽ 축구 게임</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f23;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+            user-select: none;
+        }
+        #gameContainer { position: relative; }
+        canvas {
+            display: block;
+            border-left: 3px solid #4ecca3;
+            border-right: 3px solid #4ecca3;
+        }
+        #ui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 800px;
+            padding: 12px 30px;
+            background: #16213e;
+            border: 3px solid #4ecca3;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+        }
+        .team-score {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .team-badge {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.5);
+        }
+        #playerBadge { background: #3a8fd1; }
+        #aiBadge { background: #e05050; }
+        .score-num {
+            font-size: 32px;
+            color: #ffd700;
+            min-width: 30px;
+            text-align: center;
+        }
+        #timerBox {
+            font-size: 26px;
+            font-weight: bold;
+            color: #4ecca3;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 20px;
+            border-radius: 20px;
+            border: 2px solid #4ecca3;
+        }
+        #bottomBar {
+            width: 800px;
+            background: #16213e;
+            border: 3px solid #4ecca3;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            padding: 8px;
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+        }
+        #overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 800px;
+            height: 600px;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            border-radius: 0;
+        }
+        .overlay-title {
+            font-size: 56px;
+            font-weight: bold;
+            color: #4ecca3;
+            margin-bottom: 24px;
+            text-shadow: 0 0 30px rgba(78,204,163,0.7);
+        }
+        .overlay-desc {
+            font-size: 18px;
+            color: #ccc;
+            margin: 6px 0;
+            line-height: 1.6;
+        }
+        .key-guide {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 30px;
+            margin: 20px 0;
+            background: rgba(255,255,255,0.05);
+            padding: 16px 30px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .key-item {
+            font-size: 16px;
+            color: #ddd;
+        }
+        .key-label {
+            display: inline-block;
+            background: #333;
+            border: 1px solid #666;
+            border-radius: 5px;
+            padding: 2px 8px;
+            font-size: 14px;
+            color: #fff;
+            margin-right: 6px;
+        }
+        #startBtn {
+            margin-top: 24px;
+            padding: 16px 60px;
+            font-size: 22px;
+            background: linear-gradient(135deg, #4ecca3, #3dbbad);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #0f0f23;
+            font-weight: bold;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 4px 20px rgba(78,204,163,0.4);
+        }
+        #startBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 30px rgba(78,204,163,0.6);
+        }
+        #startBtn:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+<div id="gameContainer">
+    <div id="ui">
+        <div class="team-score">
+            <div class="team-badge" id="playerBadge"></div>
+            <span style="color:#3a8fd1">나</span>
+            <span class="score-num" id="pScore">0</span>
+        </div>
+        <div id="timerBox">3:00</div>
+        <div class="team-score">
+            <span class="score-num" id="aScore">0</span>
+            <span style="color:#e05050">AI</span>
+            <div class="team-badge" id="aiBadge"></div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <div id="bottomBar">
+        WASD / 방향키: 이동 &nbsp;|&nbsp; 공에 부딪히면 킥 &nbsp;|&nbsp; Shift: 대시
+    </div>
+
+    <div id="overlay">
+        <div class="overlay-title">⚽ 축구 게임</div>
+        <div class="key-guide">
+            <div class="key-item"><span class="key-label">WASD</span> 이동</div>
+            <div class="key-item"><span class="key-label">↑↓←→</span> 이동</div>
+            <div class="key-item"><span class="key-label">Shift</span> 대시 (부스트)</div>
+            <div class="key-item"><span class="key-label">충돌</span> 자동 킥</div>
+        </div>
+        <div class="overlay-desc">상대방 골대(오른쪽)에 공을 넣으세요!</div>
+        <div class="overlay-desc">3분 안에 더 많은 골을 넣으면 승리!</div>
+        <button id="startBtn">게임 시작</button>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('startBtn');
+const timerBox = document.getElementById('timerBox');
+const pScoreEl = document.getElementById('pScore');
+const aScoreEl = document.getElementById('aScore');
+
+const W = canvas.width;
+const H = canvas.height;
+
+const GOAL_WIDTH = 120;
+const GOAL_DEPTH = 22;
+const GOAL_Y = H / 2 - GOAL_WIDTH / 2;
+const FIELD_MARGIN = 20;
+
+const keys = {};
+document.addEventListener('keydown', e => {
+    keys[e.key] = true;
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+let gameState = 'menu';
+let playerScore = 0, aiScore = 0;
+let timeLeft = 180;
+let lastTime = 0;
+let timerAccum = 0;
+let goalMessage = '';
+let goalTimer = 0;
+let goalColor = 'white';
+let dashCooldown = 0;
+let aiDifficulty = 1.0;
+
+const player = {
+    x: 200, y: H / 2, r: 18,
+    vx: 0, vy: 0,
+    speed: 210, dashSpeed: 550,
+    color: '#5aabf1', outerColor: '#2266cc',
+    facingAngle: 0
+};
+
+const ai = {
+    x: 600, y: H / 2, r: 18,
+    vx: 0, vy: 0,
+    speed: 165,
+    color: '#f06060', outerColor: '#cc1111',
+    facingAngle: Math.PI,
+    thinkTimer: 0,
+    targetX: 0, targetY: 0,
+    state: 'chase'
+};
+
+const ball = {
+    x: W / 2, y: H / 2, r: 13,
+    vx: 0, vy: 0,
+    friction: 0.982,
+    spin: 0,
+    angle: 0
+};
+
+const particles = [];
+
+function resetPositions() {
+    player.x = 200; player.y = H / 2; player.vx = 0; player.vy = 0;
+    ai.x = 600; ai.y = H / 2; ai.vx = 0; ai.vy = 0;
+    ball.x = W / 2; ball.y = H / 2; ball.vx = (Math.random() - 0.5) * 60; ball.vy = (Math.random() - 0.5) * 60;
+    ball.spin = 0;
+}
+
+function spawnGoalParticles(x, y, color) {
+    for (let i = 0; i < 30; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 100 + Math.random() * 300;
+        particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 4 + Math.random() * 6,
+            life: 1.0,
+            color
+        });
+    }
+}
+
+function dist(x1, y1, x2, y2) {
+    return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+}
+
+// ── Drawing ──────────────────────────────────────────────────────────────────
+
+function drawField() {
+    // Base grass
+    const grassGrad = ctx.createLinearGradient(0, 0, 0, H);
+    grassGrad.addColorStop(0, '#2d8a32');
+    grassGrad.addColorStop(1, '#237028');
+    ctx.fillStyle = grassGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Stripe pattern
+    for (let i = 0; i < 8; i++) {
+        if (i % 2 === 0) {
+            ctx.fillStyle = 'rgba(0,0,0,0.06)';
+            ctx.fillRect(i * 100, 0, 100, H);
+        }
+    }
+
+    // Field lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 2.5;
+
+    // Boundary
+    ctx.strokeRect(FIELD_MARGIN, FIELD_MARGIN, W - FIELD_MARGIN * 2, H - FIELD_MARGIN * 2);
+
+    // Center line
+    ctx.beginPath();
+    ctx.moveTo(W / 2, FIELD_MARGIN);
+    ctx.lineTo(W / 2, H - FIELD_MARGIN);
+    ctx.stroke();
+
+    // Center circle
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Penalty areas
+    const paW = 90, paH = 210;
+    ctx.strokeRect(FIELD_MARGIN, H / 2 - paH / 2, paW, paH);
+    ctx.strokeRect(W - FIELD_MARGIN - paW, H / 2 - paH / 2, paW, paH);
+
+    // Small boxes
+    const sbW = 45, sbH = 120;
+    ctx.strokeRect(FIELD_MARGIN, H / 2 - sbH / 2, sbW, sbH);
+    ctx.strokeRect(W - FIELD_MARGIN - sbW, H / 2 - sbH / 2, sbW, sbH);
+
+    // Corner arcs
+    const corners = [[FIELD_MARGIN, FIELD_MARGIN, 0, Math.PI/2],
+                     [W - FIELD_MARGIN, FIELD_MARGIN, Math.PI/2, Math.PI],
+                     [W - FIELD_MARGIN, H - FIELD_MARGIN, Math.PI, 3*Math.PI/2],
+                     [FIELD_MARGIN, H - FIELD_MARGIN, 3*Math.PI/2, 2*Math.PI]];
+    corners.forEach(([cx, cy, sa, ea]) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, sa, ea);
+        ctx.stroke();
+    });
+
+    // Left goal (AI attacks / player defends)
+    ctx.fillStyle = 'rgba(60,150,220,0.15)';
+    ctx.fillRect(0, GOAL_Y, GOAL_DEPTH, GOAL_WIDTH);
+    ctx.strokeStyle = '#aad4ff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(0, GOAL_Y, GOAL_DEPTH, GOAL_WIDTH);
+    // Goal net lines
+    ctx.strokeStyle = 'rgba(180,210,255,0.25)';
+    ctx.lineWidth = 1;
+    for (let y = GOAL_Y; y < GOAL_Y + GOAL_WIDTH; y += 15) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(GOAL_DEPTH, y); ctx.stroke();
+    }
+    for (let x = 0; x < GOAL_DEPTH; x += 10) {
+        ctx.beginPath(); ctx.moveTo(x, GOAL_Y); ctx.lineTo(x, GOAL_Y + GOAL_WIDTH); ctx.stroke();
+    }
+
+    // Right goal (player attacks)
+    ctx.fillStyle = 'rgba(220,60,60,0.15)';
+    ctx.fillRect(W - GOAL_DEPTH, GOAL_Y, GOAL_DEPTH, GOAL_WIDTH);
+    ctx.strokeStyle = '#ffaaaa';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(W - GOAL_DEPTH, GOAL_Y, GOAL_DEPTH, GOAL_WIDTH);
+    ctx.strokeStyle = 'rgba(255,180,180,0.25)';
+    ctx.lineWidth = 1;
+    for (let y = GOAL_Y; y < GOAL_Y + GOAL_WIDTH; y += 15) {
+        ctx.beginPath(); ctx.moveTo(W - GOAL_DEPTH, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    for (let x = W - GOAL_DEPTH; x < W; x += 10) {
+        ctx.beginPath(); ctx.moveTo(x, GOAL_Y); ctx.lineTo(x, GOAL_Y + GOAL_WIDTH); ctx.stroke();
+    }
+
+    // Goal labels
+    ctx.font = 'bold 13px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText('나의\n골대', 11, H / 2 - 20);
+    ctx.fillText('상대\n골대', W - 11, H / 2 - 20);
+}
+
+function drawShadow(x, y, rx, ry) {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(x + 3, y + 6, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function drawCharacter(c, isPlayer) {
+    drawShadow(c.x, c.y, c.r, c.r * 0.45);
+
+    // Glow
+    const grd = ctx.createRadialGradient(c.x - c.r * 0.3, c.y - c.r * 0.3, 0, c.x, c.y, c.r);
+    grd.addColorStop(0, isPlayer ? '#8acfff' : '#ff9999');
+    grd.addColorStop(1, c.color);
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = c.outerColor;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Jersey number / symbol
+    ctx.font = `bold ${c.r * 0.9}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillText(isPlayer ? '1' : 'A', c.x, c.y + c.r * 0.35);
+
+    // Direction dot
+    const dx = Math.cos(c.facingAngle) * (c.r - 5);
+    const dy = Math.sin(c.facingAngle) * (c.r - 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.arc(c.x + dx, c.y + dy, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Name tag
+    ctx.font = 'bold 12px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isPlayer ? '#aaddff' : '#ffaaaa';
+    ctx.fillText(isPlayer ? '나 (파랑)' : 'AI (빨강)', c.x, c.y - c.r - 6);
+}
+
+function drawBall() {
+    drawShadow(ball.x, ball.y, ball.r, ball.r * 0.4);
+
+    // Ball body
+    const spd = Math.sqrt(ball.vx ** 2 + ball.vy ** 2);
+    const glow = Math.min(spd / 400, 1);
+    ctx.save();
+    if (glow > 0.1) {
+        ctx.shadowColor = `rgba(255,255,180,${glow * 0.8})`;
+        ctx.shadowBlur = 12 * glow;
+    }
+
+    ctx.fillStyle = '#f5f5f5';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#444';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Rotating panel pattern
+    ctx.save();
+    ctx.translate(ball.x, ball.y);
+    ctx.rotate(ball.angle);
+    ctx.fillStyle = '#222';
+    const pts = 5;
+    for (let i = 0; i < pts; i++) {
+        const a = (i / pts) * Math.PI * 2;
+        const px = Math.cos(a) * ball.r * 0.45;
+        const py = Math.sin(a) * ball.r * 0.45;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+}
+
+function drawParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 200 * dt;
+        p.life -= dt * 1.5;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+}
+
+function drawGoalMessage() {
+    if (goalTimer <= 0) return;
+    const alpha = Math.min(1, goalTimer * 1.5);
+    const scale = 1 + Math.max(0, (1.5 - goalTimer) * 0.3);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(W / 2, H / 2 - 30);
+    ctx.scale(scale, scale);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 60px Arial';
+    ctx.fillStyle = goalColor;
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 15;
+    ctx.fillText(goalMessage, 0, 0);
+    ctx.font = '22px Arial';
+    ctx.fillStyle = 'white';
+    ctx.shadowBlur = 8;
+    ctx.fillText('잠시 후 재시작...', 0, 45);
+    ctx.restore();
+}
+
+function drawDashIndicator() {
+    if (dashCooldown <= 0) return;
+    const ratio = dashCooldown / 1.5;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(20, H - 50, 100, 16);
+    ctx.fillStyle = ratio > 0.5 ? '#ff6666' : '#ffcc00';
+    ctx.fillRect(20, H - 50, 100 * (1 - ratio), 16);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(20, H - 50, 100, 16);
+    ctx.font = '12px Arial';
+    ctx.fillStyle = 'white';
+    ctx.textAlign = 'left';
+    ctx.fillText('Shift 대시', 22, H - 57);
+}
+
+// ── Game Logic ────────────────────────────────────────────────────────────────
+
+function handleInput(dt) {
+    let dx = 0, dy = 0;
+    if (keys['ArrowLeft'] || keys['a'] || keys['A']) dx -= 1;
+    if (keys['ArrowRight'] || keys['d'] || keys['D']) dx += 1;
+    if (keys['ArrowUp'] || keys['w'] || keys['W']) dy -= 1;
+    if (keys['ArrowDown'] || keys['s'] || keys['S']) dy += 1;
+
+    if (dx !== 0 && dy !== 0) { dx *= 0.7071; dy *= 0.7071; }
+
+    const isDash = (keys['Shift'] || keys['ShiftLeft'] || keys['ShiftRight']) && dashCooldown <= 0;
+    const spd = isDash ? player.dashSpeed : player.speed;
+
+    if (isDash && (dx !== 0 || dy !== 0)) dashCooldown = 1.5;
+
+    player.vx = dx * spd;
+    player.vy = dy * spd;
+
+    if (dx !== 0 || dy !== 0) {
+        player.facingAngle = Math.atan2(dy, dx);
+    }
+
+    if (dashCooldown > 0) dashCooldown -= dt;
+}
+
+function updatePlayer(dt) {
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+    player.x = Math.max(FIELD_MARGIN + player.r, Math.min(W - FIELD_MARGIN - player.r, player.x));
+    player.y = Math.max(FIELD_MARGIN + player.r, Math.min(H - FIELD_MARGIN - player.r, player.y));
+}
+
+function updateAI(dt) {
+    ai.thinkTimer -= dt;
+
+    const ballDist = dist(ai.x, ai.y, ball.x, ball.y);
+    const aiGoalX = W - GOAL_DEPTH / 2;
+    const playerGoalX = GOAL_DEPTH / 2;
+
+    if (ai.thinkTimer <= 0) {
+        ai.thinkTimer = 0.08 + Math.random() * 0.06;
+
+        const predTime = 0.4;
+        const predBallX = ball.x + ball.vx * predTime;
+        const predBallY = ball.y + ball.vy * predTime;
+
+        if (ballDist > 200 && ball.x > W / 2) {
+            // Defend: get between ball and own goal
+            ai.targetX = (ball.x + aiGoalX) / 2;
+            ai.targetY = (ball.y + H / 2) / 2;
+            ai.state = 'defend';
+        } else if (ballDist < 90) {
+            // Position behind ball to kick toward player goal
+            const kickAngle = Math.atan2(ball.y - H / 2, ball.x - playerGoalX);
+            ai.targetX = ball.x + Math.cos(kickAngle) * 35;
+            ai.targetY = ball.y + Math.sin(kickAngle) * 35;
+            ai.state = 'position';
+        } else {
+            // Chase predicted ball position
+            ai.targetX = predBallX;
+            ai.targetY = predBallY;
+            ai.state = 'chase';
+        }
+    }
+
+    const angle = Math.atan2(ai.targetY - ai.y, ai.targetX - ai.x);
+    const d = dist(ai.x, ai.y, ai.targetX, ai.targetY);
+    const moveSpd = ai.speed * aiDifficulty * (ai.state === 'defend' ? 0.85 : 1.0);
+    const step = Math.min(d, moveSpd * dt);
+
+    ai.vx = Math.cos(angle) * moveSpd;
+    ai.vy = Math.sin(angle) * moveSpd;
+    ai.x += Math.cos(angle) * step;
+    ai.y += Math.sin(angle) * step;
+    ai.x = Math.max(FIELD_MARGIN + ai.r, Math.min(W - FIELD_MARGIN - ai.r, ai.x));
+    ai.y = Math.max(FIELD_MARGIN + ai.r, Math.min(H - FIELD_MARGIN - ai.r, ai.y));
+    ai.facingAngle = angle;
+}
+
+function resolveCollision(entity, ballObj, isPlayer) {
+    const d = dist(entity.x, entity.y, ballObj.x, ballObj.y);
+    const minDist = entity.r + ballObj.r;
+    if (d < minDist && d > 0) {
+        const nx = (ballObj.x - entity.x) / d;
+        const ny = (ballObj.y - entity.y) / d;
+
+        // Separate
+        ballObj.x = entity.x + nx * (minDist + 0.5);
+        ballObj.y = entity.y + ny * (minDist + 0.5);
+
+        const entitySpeed = Math.sqrt(entity.vx ** 2 + entity.vy ** 2);
+        const baseKick = 320;
+        const speedBonus = Math.min(entitySpeed * 0.9, 350);
+        const totalKick = baseKick + speedBonus;
+
+        ballObj.vx = nx * totalKick + entity.vx * 0.25;
+        ballObj.vy = ny * totalKick + entity.vy * 0.25;
+
+        const relVx = entity.vx - ballObj.vx;
+        ballObj.spin += (relVx * ny) * 0.02;
+
+        // Cap
+        const spd = Math.sqrt(ballObj.vx ** 2 + ballObj.vy ** 2);
+        if (spd > 700) {
+            ballObj.vx = (ballObj.vx / spd) * 700;
+            ballObj.vy = (ballObj.vy / spd) * 700;
+        }
+    }
+}
+
+function updateBall(dt) {
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    const spd = Math.sqrt(ball.vx ** 2 + ball.vy ** 2);
+    ball.angle += spd * dt * 0.04;
+    ball.spin *= 0.95;
+
+    const frictionFactor = Math.pow(ball.friction, dt * 60);
+    ball.vx *= frictionFactor;
+    ball.vy *= frictionFactor;
+
+    // Top/bottom walls
+    if (ball.y - ball.r < FIELD_MARGIN) {
+        ball.y = FIELD_MARGIN + ball.r;
+        ball.vy = Math.abs(ball.vy) * 0.75;
+    }
+    if (ball.y + ball.r > H - FIELD_MARGIN) {
+        ball.y = H - FIELD_MARGIN - ball.r;
+        ball.vy = -Math.abs(ball.vy) * 0.75;
+    }
+
+    // Left wall
+    if (ball.x - ball.r < FIELD_MARGIN) {
+        if (ball.y > GOAL_Y && ball.y < GOAL_Y + GOAL_WIDTH) {
+            if (ball.x - ball.r < 0) {
+                // AI scores
+                aiScore++;
+                aScoreEl.textContent = aiScore;
+                spawnGoalParticles(30, H / 2, '#ff6666');
+                showGoal('AI 득점! 😤', '#ff6666');
+                resetPositions();
+                return;
+            }
+        } else {
+            ball.x = FIELD_MARGIN + ball.r;
+            ball.vx = Math.abs(ball.vx) * 0.75;
+        }
+    }
+
+    // Right wall
+    if (ball.x + ball.r > W - FIELD_MARGIN) {
+        if (ball.y > GOAL_Y && ball.y < GOAL_Y + GOAL_WIDTH) {
+            if (ball.x + ball.r > W) {
+                // Player scores
+                playerScore++;
+                pScoreEl.textContent = playerScore;
+                spawnGoalParticles(W - 30, H / 2, '#4ecca3');
+                showGoal('골인! ⚽🎉', '#4ecca3');
+                resetPositions();
+                return;
+            }
+        } else {
+            ball.x = W - FIELD_MARGIN - ball.r;
+            ball.vx = -Math.abs(ball.vx) * 0.75;
+        }
+    }
+}
+
+function showGoal(msg, color) {
+    goalMessage = msg;
+    goalTimer = 2.5;
+    goalColor = color;
+}
+
+function updateTimer(dt) {
+    timerAccum += dt;
+    if (timerAccum >= 1) {
+        timerAccum -= 1;
+        timeLeft = Math.max(0, timeLeft - 1);
+        if (timeLeft === 0) { gameOver(); return; }
+    }
+    const m = Math.floor(timeLeft / 60);
+    const s = timeLeft % 60;
+    timerBox.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+    timerBox.style.color = timeLeft <= 30 ? '#ff6666' : '#4ecca3';
+
+    aiDifficulty = timeLeft < 60 ? 1.15 : 1.0;
+}
+
+function gameOver() {
+    gameState = 'gameover';
+    const title = overlay.querySelector('.overlay-title');
+    const desc = overlay.querySelectorAll('.overlay-desc');
+    const btn = overlay.querySelector('button');
+    const guide = overlay.querySelector('.key-guide');
+    if (guide) guide.style.display = 'none';
+
+    if (playerScore > aiScore) {
+        title.textContent = '승리! 🏆';
+        title.style.color = '#4ecca3';
+        desc[0].textContent = `${playerScore} : ${aiScore}`;
+        desc[1].textContent = '잘하셨습니다! 대단해요!';
+    } else if (aiScore > playerScore) {
+        title.textContent = '패배... 😢';
+        title.style.color = '#ff6666';
+        desc[0].textContent = `${playerScore} : ${aiScore}`;
+        desc[1].textContent = '다시 도전해보세요!';
+    } else {
+        title.textContent = '무승부! 🤝';
+        title.style.color = '#ffd700';
+        desc[0].textContent = `${playerScore} : ${aiScore}`;
+        desc[1].textContent = '아쉽네요! 연장전은 없어요 😅';
+    }
+    btn.textContent = '다시 시작';
+    overlay.style.display = 'flex';
+}
+
+function startGame() {
+    playerScore = 0; aiScore = 0;
+    timeLeft = 180; timerAccum = 0;
+    pScoreEl.textContent = '0';
+    aScoreEl.textContent = '0';
+    timerBox.textContent = '3:00';
+    goalMessage = ''; goalTimer = 0;
+    dashCooldown = 0;
+    particles.length = 0;
+    aiDifficulty = 1.0;
+    resetPositions();
+
+    // Reset overlay for next game
+    const title = overlay.querySelector('.overlay-title');
+    const descs = overlay.querySelectorAll('.overlay-desc');
+    const guide = overlay.querySelector('.key-guide');
+    title.textContent = '⚽ 축구 게임';
+    title.style.color = '#4ecca3';
+    if (guide) guide.style.display = '';
+    descs[0].textContent = '상대방 골대(오른쪽)에 공을 넣으세요!';
+    descs[1].textContent = '3분 안에 더 많은 골을 넣으면 승리!';
+
+    overlay.style.display = 'none';
+    gameState = 'playing';
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+}
+
+startBtn.addEventListener('click', startGame);
+
+function gameLoop(timestamp) {
+    if (gameState !== 'playing') return;
+
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+    lastTime = timestamp;
+
+    handleInput(dt);
+
+    if (goalTimer > 0) {
+        goalTimer -= dt;
+        // Still move players during goal celebration
+        updatePlayer(dt);
+    } else {
+        updatePlayer(dt);
+        updateAI(dt);
+        updateBall(dt);
+        resolveCollision(player, ball, true);
+        resolveCollision(ai, ball, false);
+
+        // Player-AI collision
+        const pdist = dist(player.x, player.y, ai.x, ai.y);
+        if (pdist < player.r + ai.r) {
+            const nx = (ai.x - player.x) / pdist;
+            const ny = (ai.y - player.y) / pdist;
+            const overlap = (player.r + ai.r - pdist) / 2;
+            player.x -= nx * overlap;
+            player.y -= ny * overlap;
+            ai.x += nx * overlap;
+            ai.y += ny * overlap;
+        }
+    }
+
+    updateTimer(dt);
+
+    // Render
+    ctx.clearRect(0, 0, W, H);
+    drawField();
+    drawParticles(dt);
+    drawCharacter(ai, false);
+    drawCharacter(player, true);
+    drawBall();
+    drawDashIndicator();
+    drawGoalMessage();
+
+    requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>

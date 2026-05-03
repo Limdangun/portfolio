@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Limdangun | Data Engineer · AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f8f9fb;
+      --white: #ffffff;
+      --text: #1a1d23;
+      --sub: #4b5563;
+      --muted: #9ca3af;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --accent-dark: #1d4ed8;
+      --green: #059669;
+      --green-light: #ecfdf5;
+      --purple: #7c3aed;
+      --purple-light: #f5f3ff;
+      --border: #e5e7eb;
+      --radius: 10px;
+      --shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.05);
+    }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 8%; height: 60px;
+    }
+    .nav-logo { font-weight: 700; font-size: 1rem; color: var(--text); text-decoration: none; }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 28px; list-style: none; }
+    .nav-links a { font-size: .875rem; color: var(--sub); text-decoration: none; transition: color .15s; }
+    .nav-links a:hover { color: var(--accent); }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 900px; margin: 0 auto; padding: 0 5%; }
+    section { padding: 72px 0; }
+    section + section { border-top: 1px solid var(--border); }
+
+    .section-header { margin-bottom: 36px; }
+    .section-tag {
+      display: inline-block; font-size: .75rem; font-weight: 600;
+      letter-spacing: 1.2px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 8px;
+    }
+    .section-title { font-size: 1.6rem; font-weight: 700; }
+
+    /* ── HERO ── */
+    #hero { padding: 80px 0 64px; background: var(--white); border-bottom: 1px solid var(--border); }
+    .hero-inner { display: flex; justify-content: space-between; align-items: center; gap: 40px; }
+    .hero-left { flex: 1; }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 99px;
+      background: var(--accent-light); color: var(--accent);
+      font-size: .8rem; font-weight: 600; margin-bottom: 20px;
+    }
+    .hero-badge::before { content: '●'; font-size: .5rem; }
+
+    .hero-name { font-size: 2.6rem; font-weight: 800; line-height: 1.2; margin-bottom: 6px; }
+    .hero-role { font-size: 1.1rem; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+    .hero-desc { color: var(--sub); font-size: .97rem; max-width: 480px; margin-bottom: 28px; }
+
+    .hero-contacts { display: flex; gap: 12px; flex-wrap: wrap; }
+    .contact-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--white);
+      font-size: .82rem; color: var(--sub); text-decoration: none;
+      transition: all .15s;
+    }
+    .contact-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .hero-right { display: flex; flex-direction: column; gap: 12px; min-width: 200px; }
+    .hero-stat {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 20px;
+      text-align: center;
+    }
+    .hero-stat-num { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+    .hero-stat-label { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── ABOUT ── */
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .about-card {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .about-card-title { font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .about-card p { font-size: .92rem; color: var(--sub); }
+    .about-card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .about-card ul li { font-size: .92rem; color: var(--sub); display: flex; gap: 8px; }
+    .about-card ul li::before { content: '→'; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+    /* ── CERTIFICATIONS ── */
+    .cert-list { display: flex; flex-direction: column; gap: 14px; }
+    .cert-card {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 24px;
+      display: flex; align-items: center; gap: 20px;
+      box-shadow: var(--shadow);
+    }
+    .cert-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: var(--accent-light); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; flex-shrink: 0;
+    }
+    .cert-name { font-weight: 700; font-size: 1rem; }
+    .cert-full { font-size: .85rem; color: var(--sub); margin-top: 2px; }
+    .cert-org { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+    .cert-badge {
+      margin-left: auto; padding: 4px 12px; border-radius: 99px;
+      background: var(--green-light); color: var(--green);
+      font-size: .78rem; font-weight: 600; flex-shrink: 0;
+    }
+
+    /* ── SKILLS ── */
+    .skills-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .skill-group {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .skill-group-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .skill-group-icon { font-size: 1.1rem; }
+    .skill-group-name { font-size: .85rem; font-weight: 700; }
+    .skill-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 4px 11px; border-radius: 6px;
+      font-size: .78rem; font-weight: 500;
+    }
+    .chip-blue { background: var(--accent-light); color: var(--accent); }
+    .chip-green { background: var(--green-light); color: var(--green); }
+    .chip-purple { background: var(--purple-light); color: var(--purple); }
+    .chip-gray { background: var(--bg); color: var(--sub); border: 1px solid var(--border); }
+
+    /* ── PROJECTS ── */
+    .projects-list { display: flex; flex-direction: column; gap: 20px; }
+    .project-card {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px;
+      box-shadow: var(--shadow); transition: border-color .15s;
+    }
+    .project-card:hover { border-color: var(--accent); }
+    .project-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .project-title { font-size: 1.05rem; font-weight: 700; }
+    .project-period { font-size: .8rem; color: var(--muted); }
+    .project-desc { font-size: .9rem; color: var(--sub); margin-bottom: 14px; }
+    .project-points { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .project-points li { font-size: .875rem; color: var(--sub); display: flex; gap: 8px; }
+    .project-points li::before { content: '•'; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+    .project-footer { display: flex; justify-content: space-between; align-items: center; }
+    .project-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .project-link {
+      font-size: .82rem; color: var(--accent); text-decoration: none;
+      display: flex; align-items: center; gap: 4px;
+      border: 1px solid var(--accent); border-radius: 6px;
+      padding: 4px 12px; transition: all .15s; white-space: nowrap;
+    }
+    .project-link:hover { background: var(--accent); color: var(--white); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--white); border-top: 1px solid var(--border);
+      padding: 32px 8%; display: flex; justify-content: space-between;
+      align-items: center; font-size: .85rem; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      nav { padding: 0 5%; }
+      .nav-links { display: none; }
+      .hero-inner { flex-direction: column; }
+      .hero-right { flex-direction: row; }
+      .about-grid { grid-template-columns: 1fr; }
+      .skills-grid { grid-template-columns: 1fr 1fr; }
+      footer { flex-direction: column; gap: 10px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">Lim<span>dangun</span></a>
+  <ul class="nav-links">
+    <li><a href="#about">소개</a></li>
+    <li><a href="#certifications">자격증</a></li>
+    <li><a href="#skills">기술</a></li>
+    <li><a href="#projects">프로젝트</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div id="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <div class="hero-badge">Data Engineering · AI</div>
+        <div class="hero-name">Limdangun</div>
+        <div class="hero-role">데이터 엔지니어 / AI 개발자 지망생</div>
+        <p class="hero-desc">
+          데이터를 수집·가공·분석하여 의사결정에 가치를 더하는 데 관심이 많습니다.<br>
+          ADsP · SQLD 자격증을 보유하고 있으며, 데이터 파이프라인과 머신러닝 모델링을 공부하고 있습니다.
+        </p>
+        <div class="hero-contacts">
+          <a href="mailto:ekss02111@gmail.com" class="contact-chip">✉ ekss02111@gmail.com</a>
+          <a href="https://github.com/Limdangun" target="_blank" class="contact-chip">⌥ github.com/Limdangun</a>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="hero-stat">
+          <div class="hero-stat-num">2</div>
+          <div class="hero-stat-label">국가 공인 자격증</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">SQL</div>
+          <div class="hero-stat-label">데이터 핵심 역량</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">AI</div>
+          <div class="hero-stat-label">목표 직무 분야</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">About</div>
+      <h2 class="section-title">자기소개</h2>
+    </div>
+    <div class="about-grid">
+      <div class="about-card" style="grid-column: span 2;">
+        <div class="about-card-title">Overview</div>
+        <p>
+          데이터 분석과 AI에 관심을 갖고 꾸준히 역량을 쌓아가고 있는 개발자입니다.
+          ADsP와 SQLD 자격증 취득을 통해 데이터 분석 방법론과 SQL 기반 데이터 처리에 대한 체계적인 지식을 갖추고 있습니다.
+          단순히 데이터를 다루는 것을 넘어, 비즈니스 문제를 데이터로 해결하는 데이터 엔지니어 / AI 엔지니어를 목표로 하고 있습니다.
+        </p>
+      </div>
+      <div class="about-card">
+        <div class="about-card-title">관심 분야</div>
+        <ul>
+          <li>데이터 파이프라인 설계 및 자동화</li>
+          <li>머신러닝 / 딥러닝 모델 개발</li>
+          <li>SQL 기반 데이터 분석</li>
+          <li>대용량 데이터 처리</li>
+        </ul>
+      </div>
+      <div class="about-card">
+        <div class="about-card-title">목표</div>
+        <ul>
+          <li>데이터 엔지니어 / ML 엔지니어 취업</li>
+          <li>Python · Spark 기반 파이프라인 구축 역량 강화</li>
+          <li>실무 프로젝트 경험 축적</li>
+          <li>클라우드 데이터 플랫폼 학습 (AWS / GCP)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CERTIFICATIONS -->
+<section id="certifications">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Certifications</div>
+      <h2 class="section-title">자격증</h2>
+    </div>
+    <div class="cert-list">
+      <div class="cert-card">
+        <div class="cert-icon">📊</div>
+        <div>
+          <div class="cert-name">ADsP</div>
+          <div class="cert-full">Advanced Data Analytics Semi-Professional · 데이터분석 준전문가</div>
+          <div class="cert-org">한국데이터산업진흥원 (KDATA)</div>
+        </div>
+        <div class="cert-badge">취득 완료</div>
+      </div>
+      <div class="cert-card">
+        <div class="cert-icon">🗄️</div>
+        <div>
+          <div class="cert-name">SQLD</div>
+          <div class="cert-full">SQL Developer · SQL 개발자</div>
+          <div class="cert-org">한국데이터산업진흥원 (KDATA)</div>
+        </div>
+        <div class="cert-badge">취득 완료</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Skills</div>
+      <h2 class="section-title">기술 스택</h2>
+    </div>
+    <div class="skills-grid">
+      <div class="skill-group">
+        <div class="skill-group-header">
+          <span class="skill-group-icon">🐍</span>
+          <span class="skill-group-name">언어</span>
+        </div>
+        <div class="skill-chips">
+          <span class="chip chip-blue">Python</span>
+          <span class="chip chip-blue">SQL</span>
+          <span class="chip chip-gray">JavaScript</span>
+        </div>
+      </div>
+      <div class="skill-group">
+        <div class="skill-group-header">
+          <span class="skill-group-icon">📦</span>
+          <span class="skill-group-name">데이터 분석</span>
+        </div>
+        <div class="skill-chips">
+          <span class="chip chip-green">Pandas</span>
+          <span class="chip chip-green">NumPy</span>
+          <span class="chip chip-green">Matplotlib</span>
+        </div>
+      </div>
+      <div class="skill-group">
+        <div class="skill-group-header">
+          <span class="skill-group-icon">🤖</span>
+          <span class="skill-group-name">머신러닝 / AI</span>
+        </div>
+        <div class="skill-chips">
+          <span class="chip chip-purple">Scikit-learn</span>
+          <span class="chip chip-purple">TensorFlow</span>
+        </div>
+      </div>
+      <div class="skill-group">
+        <div class="skill-group-header">
+          <span class="skill-group-icon">🗄️</span>
+          <span class="skill-group-name">데이터베이스</span>
+        </div>
+        <div class="skill-chips">
+          <span class="chip chip-blue">MySQL</span>
+          <span class="chip chip-blue">PostgreSQL</span>
+          <span class="chip chip-gray">SQLite</span>
+        </div>
+      </div>
+      <div class="skill-group">
+        <div class="skill-group-header">
+          <span class="skill-group-icon">⚙️</span>
+          <span class="skill-group-name">도구</span>
+        </div>
+        <div class="skill-chips">
+          <span class="chip chip-gray">Git</span>
+          <span class="chip chip-gray">Jupyter</span>
+          <span class="chip chip-gray">VS Code</span>
+        </div>
+      </div>
+      <div class="skill-group">
+        <div class="skill-group-header">
+          <span class="skill-group-icon">📚</span>
+          <span class="skill-group-name">학습 중</span>
+        </div>
+        <div class="skill-chips">
+          <span class="chip chip-gray">Spark</span>
+          <span class="chip chip-gray">Airflow</span>
+          <span class="chip chip-gray">AWS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Projects</div>
+      <h2 class="section-title">프로젝트</h2>
+    </div>
+    <div class="projects-list">
+
+      <div class="project-card">
+        <div class="project-header">
+          <div class="project-title">dangun-week1 · 웹 기반 게임 개발</div>
+          <div class="project-period">2026.04</div>
+        </div>
+        <p class="project-desc">
+          외부 라이브러리 없이 순수 HTML, CSS, JavaScript만으로 구현한 웹 게임 프로젝트로,
+          기본 프로그래밍 로직과 DOM 조작 능력을 다졌습니다.
+        </p>
+        <ul class="project-points">
+          <li>Vanilla JS로 게임 루프 및 충돌 처리 구현</li>
+          <li>키보드 이벤트 핸들링 및 실시간 상태 업데이트</li>
+          <li>라이브러리 없이 순수 웹 기술로 인터랙티브 기능 구현</li>
+        </ul>
+        <div class="project-footer">
+          <div class="project-tags">
+            <span class="chip chip-gray">HTML</span>
+            <span class="chip chip-gray">CSS</span>
+            <span class="chip chip-gray">JavaScript</span>
+          </div>
+          <a href="https://github.com/Limdangun/dangun-week1" target="_blank" class="project-link">GitHub →</a>
+        </div>
+      </div>
+
+      <div class="project-card" style="border-style: dashed; opacity: .55;">
+        <div class="project-header">
+          <div class="project-title">데이터 분석 프로젝트 · 준비 중</div>
+          <div class="project-period">Coming Soon</div>
+        </div>
+        <p class="project-desc">Python 및 SQL을 활용한 데이터 수집·분석·시각화 프로젝트를 준비 중입니다.</p>
+        <div class="project-tags">
+          <span class="chip chip-green">Python</span>
+          <span class="chip chip-blue">SQL</span>
+          <span class="chip chip-green">Pandas</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>© 2026 Limdangun. All rights reserved.</span>
+  <div style="display:flex; gap:20px;">
+    <a href="https://github.com/Limdangun" target="_blank">GitHub</a>
+    <a href="mailto:ekss02111@gmail.com">Email</a>
+  </div>
+</footer>
+
+</body>
+</html>
